@@ -1,0 +1,697 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chess King Block - Daily Puzzle</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            color: white;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 500px;
+            margin: 0 auto;
+            text-align: center;
+        }
+
+        header {
+            margin-bottom: 20px;
+        }
+
+        h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            color: #f0d9b5;
+        }
+
+        .game-info {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .game-stats {
+            display: flex;
+            justify-content: space-around;
+            margin-bottom: 20px;
+            background: rgba(255, 255, 255, 0.1);
+            padding: 15px;
+            border-radius: 10px;
+        }
+
+        .stat {
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 1.5em;
+            font-weight: bold;
+            display: block;
+            color: #f0d9b5;
+        }
+
+        .board {
+            display: grid;
+            grid-template-columns: repeat(6, 1fr);
+            gap: 2px;
+            margin: 20px auto;
+            max-width: 400px;
+            background: #b58863;
+            padding: 10px;
+            border-radius: 5px;
+        }
+
+        .cell {
+            aspect-ratio: 1;
+            background: #f0d9b5;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5em;
+            cursor: pointer;
+            border: 2px solid transparent;
+            transition: all 0.2s;
+        }
+
+        .cell.dark {
+            background: #b58863;
+        }
+
+        .cell.king {
+            background: #4CAF50;
+            color: white;
+        }
+
+        .cell:hover {
+            border-color: #ffeb3b;
+        }
+
+        .controls {
+            margin: 20px 0;
+        }
+
+        button {
+            background: #f0d9b5;
+            color: #1a1a2e;
+            border: none;
+            padding: 12px 24px;
+            margin: 5px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.2s;
+        }
+
+        button:hover {
+            background: #e6c9a0;
+            transform: translateY(-2px);
+        }
+
+        button:disabled {
+            background: #666;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .attempts-history {
+            margin: 20px 0;
+        }
+
+        .attempt {
+            display: grid;
+            grid-template-columns: repeat(6, 1fr);
+            gap: 1px;
+            margin: 10px auto;
+            max-width: 300px;
+        }
+
+        .feedback-cell {
+            aspect-ratio: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1em;
+        }
+
+        .correct { background: #4CAF50; }
+        .close { background: #FFC107; }
+        .wrong { background: #757575; }
+
+        .message {
+            margin: 15px 0;
+            padding: 10px;
+            border-radius: 5px;
+            font-weight: bold;
+        }
+
+        .success { background: #4CAF50; }
+        .error { background: #f44336; }
+        .info { background: #2196F3; }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.8);
+            z-index: 1000;
+        }
+
+        .modal-content {
+            background: #1a1a2e;
+            margin: 10% auto;
+            padding: 20px;
+            border-radius: 10px;
+            max-width: 500px;
+            position: relative;
+        }
+
+        .close {
+            position: absolute;
+            right: 15px;
+            top: 10px;
+            font-size: 1.5em;
+            cursor: pointer;
+        }
+
+        .instructions {
+            text-align: left;
+            margin: 20px 0;
+        }
+
+        .instructions ul {
+            margin: 10px 20px;
+        }
+
+        .instructions li {
+            margin: 5px 0;
+        }
+
+        .feedback-example {
+            display: flex;
+            align-items: center;
+            margin: 10px 0;
+        }
+
+        .feedback-cell {
+            width: 30px;
+            height: 30px;
+            margin-right: 10px;
+            border-radius: 3px;
+        }
+
+        .share-results {
+            background: #1a1a2e;
+            padding: 15px;
+            border-radius: 10px;
+            margin: 20px 0;
+            font-family: monospace;
+            word-break: break-all;
+        }
+
+        @media (max-width: 500px) {
+            .board {
+                max-width: 350px;
+            }
+            
+            .cell {
+                font-size: 1.2em;
+            }
+            
+            button {
+                padding: 10px 15px;
+                font-size: 0.9em;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>♔ Chess King Block</h1>
+            <div class="game-info">
+                <span id="puzzle-number">Puzzle #1</span>
+                <button id="help-btn">How to Play</button>
+            </div>
+        </header>
+
+        <div class="game-stats">
+            <div class="stat">
+                <span class="stat-value" id="attempts">0/6</span>
+                <span class="stat-label">Attempts</span>
+            </div>
+            <div class="stat">
+                <span class="stat-value" id="timer">00:00</span>
+                <span class="stat-label">Time</span>
+            </div>
+            <div class="stat">
+                <span class="stat-value" id="streak">0</span>
+                <span class="stat-label">Streak</span>
+            </div>
+        </div>
+
+        <div id="game-board" class="board"></div>
+
+        <div class="controls">
+            <button id="submit-btn" disabled>Submit Guess</button>
+            <button id="clear-btn">Clear Board</button>
+            <button id="undo-btn">Undo Move</button>
+        </div>
+
+        <div class="attempts-history" id="attempts-history"></div>
+
+        <div class="message" id="message"></div>
+
+        <!-- How to Play Modal -->
+        <div id="help-modal" class="modal">
+            <div class="modal-content">
+                <span class="close">&times;</span>
+                <h2>How to Play Chess King Block</h2>
+                <div class="instructions">
+                    <p><strong>Goal:</strong> Find all 4 king positions on the 6x6 board in 6 attempts or less!</p>
+                    <div class="rule">
+                        <h3>Rules:</h3>
+                        <ul>
+                            <li>♔ Kings cannot be adjacent to each other (including diagonally)</li>
+                            <li>You have 6 attempts to find all king positions</li>
+                            <li>Place kings by clicking squares, then submit your guess</li>
+                        </ul>
+                    </div>
+                    <div class="example">
+                        <h3>Feedback Colors:</h3>
+                        <div class="feedback-example">
+                            <div class="feedback-cell correct">♔</div>
+                            <span>= Correct position!</span>
+                        </div>
+                        <div class="feedback-example">
+                            <div class="feedback-cell close">♔</div>
+                            <span>= King is nearby (within 1 square)</span>
+                        </div>
+                        <div class="feedback-example">
+                            <div class="feedback-cell wrong">♔</div>
+                            <span>= No king nearby</span>
+                        </div>
+                    </div>
+                    <p><em>New puzzle every day! Share your results on LinkedIn.</em></p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Results Modal -->
+        <div id="results-modal" class="modal">
+            <div class="modal-content">
+                <h2 id="results-title">Puzzle Complete! 🎉</h2>
+                <div id="results-stats"></div>
+                <div class="share-results" id="share-results">
+                    Copy this to share on LinkedIn:
+                </div>
+                <button id="copy-btn">Copy Results</button>
+                <button id="new-game-btn">Play Again</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        class ChessKingBlock {
+            constructor() {
+                this.boardSize = 6;
+                this.totalKings = 4;
+                this.maxAttempts = 6;
+                this.currentAttempt = 0;
+                this.startTime = null;
+                this.timerInterval = null;
+                this.elapsedTime = 0;
+                this.streak = 0;
+                this.currentPuzzleId = null;
+                this.solution = [];
+                this.currentGuess = [];
+                this.attempts = [];
+                
+                this.initializeGame();
+                this.setupEventListeners();
+            }
+
+            initializeGame() {
+                this.generateDailyPuzzle();
+                this.createBoard();
+                this.updateStats();
+                this.startTimer();
+            }
+
+            generateDailyPuzzle() {
+                // Use date-based seed for daily consistency
+                const today = new Date();
+                this.currentPuzzleId = today.toDateString();
+                const seed = this.stringToSeed(this.currentPuzzleId);
+                
+                this.solution = this.generateValidKingPositions(seed);
+                console.log('Solution:', this.solution); // For debugging
+            }
+
+            stringToSeed(str) {
+                let seed = 0;
+                for (let i = 0; i < str.length; i++) {
+                    seed = ((seed << 5) - seed) + str.charCodeAt(i);
+                    seed = seed & seed;
+                }
+                return seed;
+            }
+
+            generateValidKingPositions(seed) {
+                const positions = [];
+                const random = this.seededRandom(seed);
+
+                while (positions.length < this.totalKings) {
+                    const row = Math.floor(random() * this.boardSize);
+                    const col = Math.floor(random() * this.boardSize);
+                    const newPos = { row, col };
+
+                    if (this.isValidKingPosition(newPos, positions)) {
+                        positions.push(newPos);
+                    }
+                }
+
+                return positions;
+            }
+
+            seededRandom(seed) {
+                return function() {
+                    seed = (seed * 9301 + 49297) % 233280;
+                    return seed / 233280;
+                };
+            }
+
+            isValidKingPosition(newPos, existingPositions) {
+                // Check if position is adjacent to any existing king
+                for (const pos of existingPositions) {
+                    const rowDiff = Math.abs(newPos.row - pos.row);
+                    const colDiff = Math.abs(newPos.col - pos.col);
+                    if (rowDiff <= 1 && colDiff <= 1) {
+                        return false;
+                    }
+                }
+                return true;
+            }
+
+            createBoard() {
+                const board = document.getElementById('game-board');
+                board.innerHTML = '';
+
+                for (let row = 0; row < this.boardSize; row++) {
+                    for (let col = 0; col < this.boardSize; col++) {
+                        const cell = document.createElement('div');
+                        cell.className = `cell ${(row + col) % 2 === 0 ? 'dark' : ''}`;
+                        cell.dataset.row = row;
+                        cell.dataset.col = col;
+                        
+                        cell.addEventListener('click', () => this.toggleKing(row, col));
+                        board.appendChild(cell);
+                    }
+                }
+            }
+
+            toggleKing(row, col) {
+                const index = this.currentGuess.findIndex(pos => 
+                    pos.row === row && pos.col === col
+                );
+
+                if (index > -1) {
+                    // Remove king
+                    this.currentGuess.splice(index, 1);
+                    this.updateBoardDisplay();
+                } else if (this.currentGuess.length < this.totalKings) {
+                    // Add king if we have space
+                    this.currentGuess.push({ row, col });
+                    this.updateBoardDisplay();
+                }
+
+                // Enable submit button only if we have exactly 4 kings
+                document.getElementById('submit-btn').disabled = 
+                    this.currentGuess.length !== this.totalKings;
+            }
+
+            updateBoardDisplay() {
+                const cells = document.querySelectorAll('.cell');
+                cells.forEach(cell => {
+                    cell.innerHTML = '';
+                    cell.classList.remove('king');
+                });
+
+                this.currentGuess.forEach(pos => {
+                    const index = pos.row * this.boardSize + pos.col;
+                    if (cells[index]) {
+                        cells[index].innerHTML = '♔';
+                        cells[index].classList.add('king');
+                    }
+                });
+            }
+
+            submitGuess() {
+                if (this.currentGuess.length !== this.totalKings) return;
+
+                this.currentAttempt++;
+                const feedback = this.calculateFeedback();
+                this.attempts.push({
+                    guess: [...this.currentGuess],
+                    feedback: feedback
+                });
+
+                this.displayAttemptFeedback();
+                this.updateStats();
+
+                // Check win condition
+                const correctCount = feedback.filter(f => f.status === 'correct').length;
+                if (correctCount === this.totalKings) {
+                    this.endGame(true);
+                } else if (this.currentAttempt >= this.maxAttempts) {
+                    this.endGame(false);
+                }
+
+                this.currentGuess = [];
+                this.updateBoardDisplay();
+                document.getElementById('submit-btn').disabled = true;
+            }
+
+            calculateFeedback() {
+                const feedback = [];
+
+                for (const guessPos of this.currentGuess) {
+                    let status = 'wrong';
+                    
+                    // Check if exactly correct
+                    const isExactMatch = this.solution.some(solPos =>
+                        solPos.row === guessPos.row && solPos.col === guessPos.col
+                    );
+
+                    if (isExactMatch) {
+                        status = 'correct';
+                    } else {
+                        // Check if nearby (within 1 square)
+                        const isNearby = this.solution.some(solPos => {
+                            const rowDiff = Math.abs(solPos.row - guessPos.row);
+                            const colDiff = Math.abs(solPos.col - guessPos.col);
+                            return rowDiff <= 1 && colDiff <= 1;
+                        });
+
+                        if (isNearby) {
+                            status = 'close';
+                        }
+                    }
+
+                    feedback.push({ position: guessPos, status });
+                }
+
+                return feedback;
+            }
+
+            displayAttemptFeedback() {
+                const history = document.getElementById('attempts-history');
+                const attemptDiv = document.createElement('div');
+                attemptDiv.className = 'attempt';
+
+                const feedback = this.attempts[this.attempts.length - 1].feedback;
+
+                // Create a 6x6 grid showing feedback
+                for (let row = 0; row < this.boardSize; row++) {
+                    for (let col = 0; col < this.boardSize; col++) {
+                        const cell = document.createElement('div');
+                        cell.className = 'feedback-cell';
+                        
+                        const feedbackForCell = feedback.find(f => 
+                            f.position.row === row && f.position.col === col
+                        );
+
+                        if (feedbackForCell) {
+                            cell.classList.add(feedbackForCell.status);
+                            cell.innerHTML = '♔';
+                        } else {
+                            cell.style.background = ((row + col) % 2 === 0) ? '#b58863' : '#f0d9b5';
+                        }
+
+                        attemptDiv.appendChild(cell);
+                    }
+                }
+
+                history.appendChild(attemptDiv);
+            }
+
+            updateStats() {
+                document.getElementById('attempts').textContent = 
+                    `${this.currentAttempt}/${this.maxAttempts}`;
+                document.getElementById('streak').textContent = this.streak;
+            }
+
+            startTimer() {
+                this.startTime = Date.now();
+                this.timerInterval = setInterval(() => {
+                    this.elapsedTime = Math.floor((Date.now() - this.startTime) / 1000);
+                    const minutes = Math.floor(this.elapsedTime / 60);
+                    const seconds = this.elapsedTime % 60;
+                    document.getElementById('timer').textContent = 
+                        `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+                }, 1000);
+            }
+
+            endGame(isWin) {
+                clearInterval(this.timerInterval);
+                
+                if (isWin) {
+                    this.streak++;
+                    this.showMessage('Congratulations! You found all the kings!', 'success');
+                } else {
+                    this.streak = 0;
+                    this.showMessage('Game Over! Try again tomorrow.', 'error');
+                }
+
+                this.showResults(isWin);
+            }
+
+            showResults(isWin) {
+                const modal = document.getElementById('results-modal');
+                const title = document.getElementById('results-title');
+                const stats = document.getElementById('results-stats');
+                const share = document.getElementById('share-results');
+
+                title.textContent = isWin ? 'Puzzle Complete! 🎉' : 'Puzzle Failed! 💀';
+                
+                stats.innerHTML = `
+                    <p>Attempts: ${this.currentAttempt}/${this.maxAttempts}</p>
+                    <p>Time: ${document.getElementById('timer').textContent}</p>
+                    <p>Streak: ${this.streak} days</p>
+                `;
+
+                // Create shareable results
+                const shareText = this.createShareableResults(isWin);
+                share.innerHTML = `Copy this to share on LinkedIn:<br><strong>${shareText}</strong>`;
+
+                modal.style.display = 'block';
+
+                // Store share text for copying
+                this.currentShareText = shareText;
+            }
+
+            createShareableResults(isWin) {
+                const puzzleId = new Date().toLocaleDateString('en-US', { 
+                    month: 'short', 
+                    day: 'numeric' 
+                });
+                
+                let result = `Chess King Block ${puzzleId} - `;
+                result += `${this.currentAttempt}/${this.maxAttempts} attempts\n`;
+
+                // Create emoji grid
+                for (let i = 0; i < this.attempts.length; i++) {
+                    const attempt = this.attempts[i];
+                    const correctCount = attempt.feedback.filter(f => f.status === 'correct').length;
+                    const closeCount = attempt.feedback.filter(f => f.status === 'close').length;
+                    
+                    result += `Attempt ${i + 1}: ${'🟩'.repeat(correctCount)}${'🟨'.repeat(closeCount)}${'⬜'.repeat(4 - correctCount - closeCount)}\n`;
+                }
+
+                result += `Streak: ${this.streak}\n`;
+                result += `Play at: [Your LinkedIn Post URL]`;
+
+                return result;
+            }
+
+            showMessage(text, type) {
+                const message = document.getElementById('message');
+                message.textContent = text;
+                message.className = `message ${type}`;
+                
+                setTimeout(() => {
+                    message.textContent = '';
+                    message.className = 'message';
+                }, 3000);
+            }
+
+            setupEventListeners() {
+                document.getElementById('submit-btn').addEventListener('click', () => this.submitGuess());
+                document.getElementById('clear-btn').addEventListener('click', () => this.clearBoard());
+                document.getElementById('undo-btn').addEventListener('click', () => this.undoMove());
+                document.getElementById('help-btn').addEventListener('click', () => this.showHelp());
+                document.getElementById('copy-btn').addEventListener('click', () => this.copyResults());
+                document.getElementById('new-game-btn').addEventListener('click', () => location.reload());
+
+                // Modal close handlers
+                document.querySelectorAll('.close').forEach(closeBtn => {
+                    closeBtn.addEventListener('click', (e) => {
+                        e.target.closest('.modal').style.display = 'none';
+                    });
+                });
+
+                // Close modal when clicking outside
+                window.addEventListener('click', (e) => {
+                    if (e.target.classList.contains('modal')) {
+                        e.target.style.display = 'none';
+                    }
+                });
+            }
+
+            clearBoard() {
+                this.currentGuess = [];
+                this.updateBoardDisplay();
+                document.getElementById('submit-btn').disabled = true;
+            }
+
+            undoMove() {
+                if (this.currentGuess.length > 0) {
+                    this.currentGuess.pop();
+                    this.updateBoardDisplay();
+                    document.getElementById('submit-btn').disabled = 
+                        this.currentGuess.length !== this.totalKings;
+                }
+            }
+
+            showHelp() {
+                document.getElementById('help-modal').style.display = 'block';
+            }
+
+            copyResults() {
+                navigator.clipboard.writeText(this.currentShareText).then(() => {
+                    this.showMessage('Results copied to clipboard!', 'success');
+                });
+            }
+        }
+
+        // Initialize the game when page loads
+        document.addEventListener('DOMContentLoaded', () => {
+            new ChessKingBlock();
+        });
+    </script>
+</body>
+</html>
